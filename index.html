@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhD Motivation Letter Evaluation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Academic Neutrals -->
+    <!-- Application Structure Plan: The SPA is designed as a mentoring tool with a three-part structure for optimal usability. 1) 'Overview': Provides a high-level summary and a conceptual 'Scorecard' visualization to quickly convey the letter's current state and potential. This addresses the need for an immediate takeaway. 2) 'Interactive Analysis': The core of the app. It presents the user's original letter, making each paragraph clickable. This direct interaction allows for contextual, targeted feedback, showing comments and suggested rewrites without overwhelming the user. This structure was chosen to connect feedback directly to the source text, which is more effective than a separate, disconnected critique. 3) 'Guiding Principles': A reference section that distills the advice into actionable principles for writing PhD applications in Europe. This adds value beyond the specific letter, serving as a future guide. The user flow is from general summary to specific analysis to generalized wisdom, a logical progression for learning. -->
+    <!-- Visualization & Content Choices: 
+    - Report Info: Applicant's motivation letter. Goal: Evaluate and provide constructive feedback. Viz/Presentation: Interactive text sections and a conceptual radar chart. Interaction: Clicking on paragraphs reveals detailed analysis and suggested rewrites.
+    - Justification: This interactive model is more engaging than a static report. It allows the user to focus on one piece of feedback at a time. The radar chart (Chart.js/Canvas) offers a powerful visual summary of strengths and weaknesses (e.g., 'Specificity', 'Impact', 'Project Fit'), making the critique immediately understandable. Content is chunked into sections (Overview, Analysis, Principles) to facilitate digestion and learning. All diagrams and layouts are built with HTML/Tailwind to ensure adherence to constraints.
+    - Report Info: Key mentoring advice. Goal: Provide general principles. Viz/Presentation: Styled HTML cards with icons. Interaction: Static but clearly organized for readability.
+    - Justification: This format presents core concepts as memorable, standalone principles, enhancing knowledge retention.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f7f4;
+            color: #3f3c36;
+        }
+        .nav-link {
+            transition: all 0.3s;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-link.active {
+            border-bottom-color: #a16207; /* Darker Gold */
+            color: #a16207;
+        }
+        .nav-link:hover {
+            color: #a16207;
+        }
+        .clickable-section {
+            cursor: pointer;
+            transition: background-color 0.3s;
+            border-left: 3px solid transparent;
+        }
+        .clickable-section:hover {
+            background-color: #fefce8; /* Light Yellow */
+        }
+        .clickable-section.active {
+            background-color: #fef9c3; /* Yellow */
+            border-left-color: #a16207;
+        }
+        .feedback-card {
+            background-color: #ffffff;
+            border: 1px solid #e7e5e4;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        .principle-card {
+            background-color: #fff;
+            border: 1px solid #e7e5e4;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .principle-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="container mx-auto px-4 py-8 max-w-7xl">
+
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-bold text-gray-800">PhD Motivation Letter Evaluation</h1>
+            <p class="mt-2 text-lg text-gray-600">An Interactive Guide to Maximizing Your Impact</p>
+        </header>
+
+        <nav class="flex justify-center border-b border-gray-300 mb-12">
+            <a href="#overview" class="nav-link active text-lg font-medium px-6 py-3" data-tab="overview">Overview</a>
+            <a href="#analysis" class="nav-link text-lg font-medium px-6 py-3" data-tab="analysis">Interactive Analysis</a>
+            <a href="#principles" class="nav-link text-lg font-medium px-6 py-3" data-tab="principles">Guiding Principles</a>
+        </nav>
+
+        <main>
+            <!-- Overview Section -->
+            <section id="overview" class="tab-content">
+                <div class="grid md:grid-cols-2 gap-12 items-center">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-800 mb-4">Initial Assessment</h2>
+                        <p class="mb-4 text-gray-700">This is a strong letter with an excellent foundation. You clearly articulate your research background and have identified specific, relevant projects. Your publication record is a significant advantage. However, the letter currently focuses more on describing your past actions rather than demonstrating your future potential and specific fit for the LMU program.</p>
+                        <p class="text-gray-700">Our goal is to shift the narrative from "Here is what I have done" to "Here is how my unique skills and vision will directly contribute to the success of your specific research project." This application will guide you through that transformation.</p>
+                    </div>
+                    <div class="feedback-card rounded-lg p-6">
+                         <h3 class="text-xl font-bold text-center text-gray-800 mb-4">Conceptual Scorecard</h3>
+                         <p class="text-center text-sm text-gray-500 mb-4">This chart visualizes the current strengths of your letter and the areas with the most potential for improvement.</p>
+                        <div class="chart-container relative h-80 md:h-96 w-full max-w-lg mx-auto">
+                            <canvas id="scorecardChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Interactive Analysis Section -->
+            <section id="analysis" class="tab-content hidden">
+                 <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800">Interactive Letter Analysis</h2>
+                    <p class="mt-2 text-gray-600">Click on each paragraph of your letter below to see a detailed evaluation and specific suggestions for improvement.</p>
+                </div>
+                <div class="grid lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-1">
+                        <div id="letter-text" class="space-y-4">
+                            <div id="p1" class="clickable-section p-4 rounded-md">
+                                <h4 class="font-bold mb-2">Section 1: Research Experience (Part 1)</h4>
+                                <p class="text-sm text-gray-700">"My previous research experience has focused on understanding plant responses to stress through physiological and biochemical analysis, expanding towards molecular analysis. During my bachelor’s thesis, I investigated the morpho-physiological responses of Arabidopsis thaliana to long-term combined cold and drought stress. I employed a range of structural, histological, and physiological techniques, including gravimetric soil water assessment, relative leaf water content, spectrophotometric pigment quantification, starch detection, sectioning and histological staining, and anatomical analysis of inflorescence tissues. This integrative work was published in Planta, a Q1 peer-reviewed journal."</p>
+                            </div>
+                            <div id="p2" class="clickable-section p-4 rounded-md">
+                                <h4 class="font-bold mb-2">Section 2: Research Experience (Part 2)</h4>
+                                <p class="text-sm text-gray-700">"In my master’s thesis, my research expanded to the molecular level, focusing on the role of abscisic acid (ABA) in plant development and stress responses. I used CRISPR-Cas9 to generate knockout mutants for ABA receptor genes in Arabidopsis and analyzed their phenotypes under both normal and stress conditions. This project allowed me to develop skills in molecular cloning, plasmid design, plant transformation, mutant screening, gene expression analysis (RT-qPCR), and confocal microscopy, in addition to physiological assays."</p>
+                            </div>
+                            <div id="p3" class="clickable-section p-4 rounded-md">
+                                <h4 class="font-bold mb-2">Section 3: Motivation for Projects (ABA)</h4>
+                                <p class="text-sm text-gray-700">"I am particularly interested in two of the offered PhD projects. The project 'ABA signaling in plant-environment interactions' aligns perfectly with my background in ABA signaling and my interest in how plants adapt to environmental challenges. The description mentions investigating the role of protein phosphorylation in the ABA signaling pathway, which makes understanding these chemicals metabolism even more important and interesting."</p>
+                            </div>
+                            <div id="p4" class="clickable-section p-4 rounded-md">
+                                <h4 class="font-bold mb-2">Section 4: Motivation for Projects (Symbiosis)</h4>
+                                <p class="text-sm text-gray-700">"At the same time, the project 'Structure and function of the CCaMK/Cyclops complex in transcriptional regulation of plant root symbioses...' correlates strongly with my interest in how plants interact with the environment, and will contribute with knowledge for promotion of sustainability... Although my previous research did not involve plant-microbe interactions, this project represents a great opportunity to expand my understanding of plant signaling and gene regulation beyond stress responses. Furthermore, the fact that plants use a shared genetic basis to communicate with both fungi and bacteria makes this project very interesting."</p>
+                            </div>
+                             <div id="p5" class="clickable-section p-4 rounded-md">
+                                <h4 class="font-bold mb-2">Section 5: Concluding Vision</h4>
+                                <p class="text-sm text-gray-700">"Together, these two projects reflect the question that motivates my scientific curiosity: how plants perceive their environment and regulate gene networks to adjust their physiological responses. I am eager to contribute to any of these research projects at LMU Munich, and continue to contribute to knowledge for a better understanding of plant biology and a more sustainable world."</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="feedback-display" class="lg:col-span-2 sticky top-8 h-fit">
+                        <div class="feedback-card rounded-lg p-6 min-h-[300px] flex items-center justify-center">
+                            <p class="text-gray-500 text-center">Select a section from your letter to view the analysis.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Principles Section -->
+            <section id="principles" class="tab-content hidden">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold text-gray-800">Guiding Principles for a Winning Letter</h2>
+                    <p class="mt-2 text-gray-600">Keep these core concepts in mind. They are the difference between a good application and a successful one.</p>
+                </div>
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <div class="principle-card p-6 rounded-lg">
+                        <h3 class="text-xl font-bold text-gray-800 mb-3">1. Show, Don't Tell</h3>
+                        <p class="text-gray-600">Instead of listing techniques (telling), describe the scientific problem you solved and the outcome (showing). Frame your experience around accomplishments, not just tasks performed.</p>
+                    </div>
+                    <div class="principle-card p-6 rounded-lg">
+                        <h3 class="text-xl font-bold text-gray-800 mb-3">2. Connect Your Past to THEIR Future</h3>
+                        <p class="text-gray-600">Don't just state your skills. Explicitly connect them to the specific challenges and goals of the PhD project you are applying for. How will your expertise in Method X help them solve Problem Y?</p>
+                    </div>
+                    <div class="principle-card p-6 rounded-lg">
+                        <h3 class="text-xl font-bold text-gray-800 mb-3">3. Be Professor-Centric, Not Candidate-Centric</h3>
+                        <p class="text-gray-600">Shift your language from what you will *gain* ("this is an opportunity for me to learn...") to what you will *contribute* ("I can contribute my experience in... to accelerate..."). Show them you are an asset, not just a student.</p>
+                    </div>
+                    <div class="principle-card p-6 rounded-lg">
+                        <h3 class="text-xl font-bold text-gray-800 mb-3">4. Research and Personalize</h3>
+                        <p class="text-gray-600">Demonstrate that you have done your homework. Mention the professor's recent publications, the lab's specific focus, or the university's unique resources. Generic praise is transparent; specific connections are powerful.</p>
+                    </div>
+                    <div class="principle-card p-6 rounded-lg">
+                        <h3 class="text-xl font-bold text-gray-800 mb-3">5. Formulate a Vision</h3>
+                        <p class="text-gray-600">A PhD is not just a job; it's the start of a research career. Briefly articulate a compelling scientific question that drives you. Show them you have the intellectual curiosity and vision of a future scientist.</p>
+                    </div>
+                     <div class="principle-card p-6 rounded-lg">
+                        <h3 class="text-xl font-bold text-gray-800 mb-3">6. Address Weaknesses Proactively</h3>
+                        <p class="text-gray-600">If you lack a specific skill, don't ignore it. Frame it as an area you are excited to develop, or better, connect a parallel strength. For example, "While I haven't worked with symbiosis, my deep experience in abiotic stress signaling gives me a robust framework for investigating novel signaling pathways."</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const feedbackData = {
+            p1: {
+                title: "Critique of Research Experience (Part 1)",
+                critique: `<strong>Critique:</strong> This paragraph is a good summary, but it reads like a list of techniques. The impact is understated. Stating you "employed a range of techniques" is passive. The publication is your strongest asset here, but it's mentioned last. We need to lead with the achievement and frame the techniques as the tools you used to get there.`,
+                suggestion: `<strong>Suggestion:</strong> Reframe this around the scientific achievement. Start with the publication and the core finding. What was the key question your bachelor's thesis answered? Structure it as: 1) We addressed the challenge of... 2) To do this, I spearheaded an integrative analysis using... 3) This led to the novel finding that..., which was significant enough for publication in the Q1 journal <em>Planta</em>.`,
+                example: `<strong>Rewritten Example:</strong><br>"My research career began by tackling the complex question of how plants adapt to concurrent environmental stressors. In my bachelor's project, I led an integrative study to dissect the morpho-physiological responses of <em>Arabidopsis thaliana</em> to combined cold and drought. By applying a suite of techniques from anatomical analysis to spectrophotometric quantification, I discovered [mention a key, specific finding from the paper]. This work, which provided new insights into plant stress adaptation, culminated in a first-author publication in the Q1 journal <em>Planta</em>."`
+            },
+            p2: {
+                title: "Critique of Research Experience (Part 2)",
+                critique: `<strong>Critique:</strong> Similar to the first paragraph, this is a list of skills. "This project allowed me to develop skills in..." is candidate-centric. It tells them what you gained, not what you can offer. The use of CRISPR-Cas9 is a highly valuable and modern skill; it should be the centerpiece of a problem-solving narrative.`,
+                suggestion: `<strong>Suggestion:</strong> Focus on the *purpose* of using CRISPR. Why did you need to generate knockouts? What scientific question did this enable you to answer? Frame it as: 1) To isolate the specific function of ABA receptors in..., I engineered... 2) I successfully designed and implemented a CRISPR-Cas9 strategy to... 3) My subsequent phenotyping and molecular analyses revealed... This demonstrates not just technical ability, but also strategic scientific thinking.`,
+                example: `<strong>Rewritten Example:</strong><br>"Building on my physiological background, my master's thesis delved into the molecular basis of ABA signaling. To precisely define the function of specific ABA receptors in stress response, I independently designed and executed a CRISPR-Cas9 gene-editing pipeline to generate several knockout mutants in <em>Arabidopsis</em>. My subsequent analysis, combining RT-qPCR and confocal microscopy, revealed a non-redundant role for [Gene Name] in [Specific Process], thereby clarifying a key aspect of the ABA signaling network."`
+            },
+            p3: {
+                title: "Critique of Project Motivation (ABA)",
+                critique: `<strong>Critique:</strong> This section shows interest, but it's superficial. "'Aligns perfectly with my background" is a claim, but you don't provide the evidence. "Makes understanding... more interesting" is a personal feeling. You need to demonstrate a deeper, more analytical engagement with the project.`,
+                suggestion: `<strong>Suggestion:</strong> Show them you've thought about the project, not just read the title. Reference the PI's work if possible. Propose a specific idea or question. Turn your background into a direct asset. Instead of saying it "aligns perfectly," *show* how. Connect your CRISPR experience directly to their goals.`,
+                example: `<strong>Rewritten Example:</strong><br>"The project on 'ABA signaling in plant-environment interactions' is particularly compelling as it directly extends my master's research into post-translational regulation. Having established a CRISPR-Cas9 workflow to study ABA receptor function, I am positioned to immediately contribute by, for example, generating phosphomimetic or phospho-dead mutants of key signaling components you are investigating. I was particularly intrigued by [The Professor's Name]'s recent paper on [Topic], and I am keen to explore how the protein phosphorylation events they identified might regulate the receptor-level dynamics I previously studied."`
+            },
+            p4: {
+                title: "Critique of Project Motivation (Symbiosis)",
+                critique: `<strong>Critique:</strong> You correctly identify your lack of direct experience, but the framing is slightly negative ("Although my previous research did not involve..."). The motivation ("contribute with knowledge for promotion of sustainability," "project is very interesting") is too general.`,
+                suggestion: `<strong>Suggestion:</strong> Reframe the lack of experience as a strength. You bring a fresh perspective and a strong, transferable skill set. Emphasize your core expertise in signaling and gene regulation, and state that these principles are universal. Connect your molecular skills (CRISPR, qPCR, microscopy) directly to how you would approach this new topic.`,
+                example: `<strong>Rewritten Example:</strong><br>"Simultaneously, I am fascinated by the 'CCaMK/Cyclops complex' project because it addresses a fundamental question in biology through the lens of symbiosis. While my experimental system has been abiotic stress, my core expertise lies in dissecting complex signaling pathways and transcriptional networks—skills that are directly transferable to investigating symbiotic signaling. My hands-on experience with gene editing and expression analysis would be a strong asset in functionally characterizing components of the CCaMK/Cyclops complex. I am confident I can rapidly adapt my molecular skills to this new biological context and contribute a unique perspective from the abiotic stress field."`
+            },
+            p5: {
+                title: "Critique of Concluding Vision",
+                critique: `<strong>Critique:</strong> This is a decent summary of your interests, but the ending feels a bit generic ("contribute to knowledge for a better understanding... and a more sustainable world"). It lacks a specific connection to LMU Munich. Why is *this* the place you want to pursue this question?`,
+                suggestion: `<strong>Suggestion:</strong> Make the conclusion specific to the institution. What is it about LMU's graduate program, research environment, or specific combination of labs that makes it the ideal place for you? This shows genuine, targeted interest, not a mass application. End with a confident, forward-looking statement about your potential contributions.`,
+                example: `<strong>Rewritten Example:</strong><br>"Ultimately, my scientific curiosity is driven by the fundamental question of how plants translate environmental cues into adaptive gene regulation. The research environment at LMU, particularly the synergy between the plant signaling and structural biology groups, represents the ideal setting for me to address this question. I am confident that my background in molecular genetics and plant physiology, combined with my enthusiasm for tackling new challenges, will enable me to make a significant contribution to either of these exciting projects. I am eager to bring my skills and passion to your team at LMU Munich."`
+            }
+        };
+
+        const tabs = document.querySelectorAll('.nav-link');
+        const tabContents = document.querySelectorAll('.tab-content');
+        const letterSections = document.querySelectorAll('.clickable-section');
+        const feedbackDisplay = document.getElementById('feedback-display');
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', (e) => {
+                e.preventDefault();
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+
+                const target = tab.getAttribute('data-tab');
+                tabContents.forEach(content => {
+                    if (content.id === target) {
+                        content.classList.remove('hidden');
+                    } else {
+                        content.classList.add('hidden');
+                    }
+                });
+            });
+        });
+
+        letterSections.forEach(section => {
+            section.addEventListener('click', () => {
+                const sectionId = section.id;
+                const feedback = feedbackData[sectionId];
+
+                letterSections.forEach(s => s.classList.remove('active'));
+                section.classList.add('active');
+
+                if (feedback) {
+                    feedbackDisplay.innerHTML = `
+                        <div class="feedback-card rounded-lg p-6">
+                            <h3 class="text-xl font-bold text-gray-800 mb-4">${feedback.title}</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <h4 class="font-semibold text-gray-700">Evaluation:</h4>
+                                    <p class="text-gray-600">${feedback.critique}</p>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold text-green-800">Recommendation:</h4>
+                                    <p class="text-gray-600">${feedback.suggestion}</p>
+                                </div>
+                                <div class="bg-yellow-50 p-3 rounded-md border border-yellow-200">
+                                    <h4 class="font-semibold text-yellow-800">Rewritten Example:</h4>
+                                    <p class="text-gray-600 text-sm">${feedback.example}</p>
+                                </div>
+                            </div>
+                        </div>`;
+                }
+            });
+        });
+        
+        // Chart.js implementation
+        const ctx = document.getElementById('scorecardChart').getContext('2d');
+        const scorecardChart = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: ['Clarity', 'Impact of Experience', 'Specificity', 'Project Fit', 'Proactiveness', 'Vision'],
+                datasets: [{
+                    label: 'Current Letter',
+                    data: [4, 2, 2, 3, 2, 3],
+                    backgroundColor: 'rgba(217, 119, 6, 0.2)',
+                    borderColor: 'rgba(217, 119, 6, 1)', // Amber 600
+                    pointBackgroundColor: 'rgba(217, 119, 6, 1)',
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: 'rgba(217, 119, 6, 1)'
+                }, {
+                    label: 'Potential After Revisions',
+                    data: [5, 5, 5, 5, 5, 4],
+                    backgroundColor: 'rgba(20, 83, 45, 0.2)',
+                    borderColor: 'rgba(20, 83, 45, 1)', // Green 900
+                    pointBackgroundColor: 'rgba(20, 83, 45, 1)',
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: 'rgba(20, 83, 45, 1)'
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        angleLines: {
+                            color: 'rgba(63, 60, 54, 0.2)'
+                        },
+                        grid: {
+                            color: 'rgba(63, 60, 54, 0.2)'
+                        },
+                        pointLabels: {
+                            font: {
+                                size: 12,
+                                weight: 'bold'
+                            },
+                            color: '#3f3c36'
+                        },
+                        ticks: {
+                            backdropColor: 'transparent',
+                            stepSize: 1,
+                            max: 5,
+                            min: 0
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                if (context.parsed.r !== null) {
+                                    label += context.parsed.r + '/5';
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
